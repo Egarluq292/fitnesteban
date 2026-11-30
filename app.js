@@ -4,7 +4,7 @@
    Datos: localStorage (solo en este móvil). Sin fotos guardadas.
    ========================================================================= */
 
-const APP_VERSION = '5.33.1';
+const APP_VERSION = '5.33.2';
 const STORE_KEY = 'fitnesteban_v4';
 const OLD_KEY = 'fitnesteban_v3';
 const DEFAULT_MODEL = 'gemini-3.8-flash';
@@ -5677,6 +5677,8 @@ const iaIdb = (mode, fn) => new Promise(res => { try { const o = indexedDB.open(
 // la foto de la comida solo va a IndexedDB (cabe de sobra): si la consulta se pierde, se repite sola sin tener que hacerla otra vez
 const iaPendSet = v => { lsSet(IAJOB_KEY, v && v.ctx?.foto ? { ...v, ctx: { ...v.ctx, foto: undefined } } : v); iaIdb('readwrite', st => v ? st.put(v, 'job') : st.delete('job')); };
 const iaPendGet = async () => { const a = lsGet(IAJOB_KEY), b = await iaIdb('readonly', st => st.get('job')); return (b && (!a || b.id === a.id) ? b : a) || b || null; };
+// el servidor prueba 4 modelos: siempre entra uno «lite» (cupo gratuito aparte y menos demanda), que salva el día cuando los otros están saturados o sin cupo
+const iaModels4 = ms => { const l = ms.find(m => /lite/.test(m)) || 'gemini-3.5-flash-lite', a = ms.filter(m => m !== l).slice(0, 3); return [...a, l]; };
 async function iaViaServer(relay, models, body, local) {
   if (!state.settings.apiKey || body.length > 4e6 || !navigator.onLine) return local();
   const job = { id: iaHex(), ...relay, at: Date.now() };
@@ -5684,7 +5686,7 @@ async function iaViaServer(relay, models, body, local) {
   const fin = () => { iaPendSet(null); sbCall({ op: 'ia_cancel', id: job.id }, 20000, SB_IA).catch(() => null); }; // recibida: el servidor ya no avisa
   try {
     if (!iaSub) iaSubLoad();
-    const payload = JSON.stringify({ op: 'ia_pedir', espera: 1, id: job.id, gk: state.settings.apiKey, models: models.slice(0, 4), body, sub: iaSub, title: job.title, cuerpo: job.cuerpo || '', conTexto: !!job.conTexto });
+    const payload = JSON.stringify({ op: 'ia_pedir', espera: 1, id: job.id, gk: state.settings.apiKey, models: iaModels4(models), body, sub: iaSub, title: job.title, cuerpo: job.cuerpo || '', conTexto: !!job.conTexto });
     const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 135000);
     // sin foto cabe en un envío «garantizado» (keepalive): llega al servidor aunque quites la app de recientes al instante
     const req = fetch(SB_IA, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SB_KEY }, body: payload, signal: ctl.signal, keepalive: payload.length < 30000 && new TextEncoder().encode(payload).length < 63000 });
@@ -8806,6 +8808,7 @@ function recipeView(ml, o) {
 /* Tercer campo opcional: 'admin' = solo lo ve el administrador; 'quiet' = arreglo sin aviso para nadie (tampoco el administrador).
    El resto de usuarios no reciben aviso por esas versiones; en el historial les sale «Mejoras en la aplicación». */
 const CHANGELOG = [
+  ['5.33.2', ['🤖 IA: cuando Google está saturado o tu clave se queda sin cupo, se prueba enseguida otro modelo (incluido uno ligero con cupo aparte) y, si aun así falla, se explica el motivo real.'], 'quiet'],
   ['5.33.1', ['📋 Dieta: «¿Qué como?» sale desde la primera comida del día, «Planificar hoy» si aún no has registrado nada, y el de mañana lleva el nombre del día («Planificar el sábado») para que no se confunda con «esta mañana».'], 'quiet'],
   ['5.33.0', ['🎂 El día de tu cumpleaños, la app te felicita (con tu fecha de nacimiento del perfil, que solo está en tu móvil). El Coach también lo sabe.'], 'quiet'],
   ['5.32.3', ['📋 «Planificar mañana» pasa a estar justo debajo de «¿Qué como?», en el resumen del día.'], 'quiet'],
