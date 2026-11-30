@@ -4,7 +4,7 @@
    Datos: localStorage (solo en este móvil). Sin fotos guardadas.
    ========================================================================= */
 
-const APP_VERSION = '5.33.2';
+const APP_VERSION = '5.33.3';
 const STORE_KEY = 'fitnesteban_v4';
 const OLD_KEY = 'fitnesteban_v3';
 const DEFAULT_MODEL = 'gemini-3.8-flash';
@@ -5603,7 +5603,7 @@ async function callGemini(parts, { json = true, timeout = 45000, contents = null
   const models = only || [...new Set([main, DEFAULT_MODEL, ...GEMINI_FALLBACKS])];
   // useful (en geminiRun): el primer error que no sea «modelo no disponible» (p. ej. cuota), que explica mejor qué pasa
   if (!only && s.modelFound && !models.includes(s.modelFound)) models.splice(1, 0, s.modelFound);
-  const local = () => geminiRun(body, models, s, only, timeout, budget, t0);
+  const local = (b = budget) => geminiRun(body, models, s, only, timeout, b, t0); // b: tope total (contando lo que ya esperó al servidor)
   return relay ? iaViaServer(relay, models, body, local) : local(); // 🛰️ Coach y comidas: a través del servidor, para poder avisarte
 }
 async function geminiRun(body, models, s, only, timeout, budget, t0) {
@@ -5679,6 +5679,7 @@ const iaPendSet = v => { lsSet(IAJOB_KEY, v && v.ctx?.foto ? { ...v, ctx: { ...v
 const iaPendGet = async () => { const a = lsGet(IAJOB_KEY), b = await iaIdb('readonly', st => st.get('job')); return (b && (!a || b.id === a.id) ? b : a) || b || null; };
 // el servidor prueba 4 modelos: siempre entra uno «lite» (cupo gratuito aparte y menos demanda), que salva el día cuando los otros están saturados o sin cupo
 const iaModels4 = ms => { const l = ms.find(m => /lite/.test(m)) || 'gemini-3.5-flash-lite', a = ms.filter(m => m !== l).slice(0, 3); return [...a, l]; };
+const IA_TOPE = 180000; // si el servidor no pudo, la app lo intenta por su cuenta, pero sin pasar de 3 min en total
 async function iaViaServer(relay, models, body, local) {
   if (!state.settings.apiKey || body.length > 4e6 || !navigator.onLine) return local();
   const job = { id: iaHex(), ...relay, at: Date.now() };
@@ -5694,12 +5695,12 @@ async function iaViaServer(relay, models, body, local) {
     let j = null;
     try { j = await (await req).json(); } catch { j = null; } finally { clearTimeout(tm); }
     if (j?.estado === 'ok' && j.res) { fin(); return j.res; }
-    if (j?.estado === 'err') { fin(); if (j.nf) return local(); throw new Error(j.res || 'La IA no ha podido responder. Vuelve a probar.'); } // nf: ningún modelo existe → la app busca otro
+    if (j?.estado === 'err') { fin(); if (j.nf) return local(IA_TOPE); throw new Error(j.res || 'La IA no ha podido responder. Vuelve a probar.'); } // nf: ningún modelo existe → la app busca otro
     if (j && j.ok === false && !j.estado) { iaPendSet(null); return local(); } // el servidor no la aceptó
     // se cortó la conexión (p. ej. en segundo plano): si el servidor la tiene, se espera su respuesta; si no, la hace la app
     const t = await iaWaitServer(job);
     iaPendSet(null);
-    return t != null ? t : local();
+    return t != null ? t : local(IA_TOPE);
   } finally { if (iaRun.cur === job) iaRun.cur = null; }
 }
 async function iaWaitServer(job) {
@@ -8808,6 +8809,7 @@ function recipeView(ml, o) {
 /* Tercer campo opcional: 'admin' = solo lo ve el administrador; 'quiet' = arreglo sin aviso para nadie (tampoco el administrador).
    El resto de usuarios no reciben aviso por esas versiones; en el historial les sale «Mejoras en la aplicación». */
 const CHANGELOG = [
+  ['5.33.3', ['🤖 IA: si Google no contesta, se pasa antes a otro modelo y la espera tiene un tope, para que no se quede «pensando» sin fin.'], 'quiet'],
   ['5.33.2', ['🤖 IA: cuando Google está saturado o tu clave se queda sin cupo, se prueba enseguida otro modelo (incluido uno ligero con cupo aparte) y, si aun así falla, se explica el motivo real.'], 'quiet'],
   ['5.33.1', ['📋 Dieta: «¿Qué como?» sale desde la primera comida del día, «Planificar hoy» si aún no has registrado nada, y el de mañana lleva el nombre del día («Planificar el sábado») para que no se confunda con «esta mañana».'], 'quiet'],
   ['5.33.0', ['🎂 El día de tu cumpleaños, la app te felicita (con tu fecha de nacimiento del perfil, que solo está en tu móvil). El Coach también lo sabe.'], 'quiet'],
