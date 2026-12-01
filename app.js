@@ -4,7 +4,7 @@
    Datos: localStorage (solo en este móvil). Sin fotos guardadas.
    ========================================================================= */
 
-const APP_VERSION = '5.33.4';
+const APP_VERSION = '5.34.0';
 const STORE_KEY = 'fitnesteban_v4';
 const OLD_KEY = 'fitnesteban_v3';
 const DEFAULT_MODEL = 'gemini-3.8-flash';
@@ -6042,6 +6042,7 @@ const repN = (v, d = 1) => { const [a, b] = Math.abs(Number.isFinite(v) ? v : 0)
 const REP_MES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 const repDay = iso => { const d = parseISO(iso); return `${d.getDate()} ${REP_MES[d.getMonth()]}`; };
 const repDays = (a, b) => Math.round((parseISO(b) - parseISO(a)) / 864e5);
+const repDur = min => { min = Math.round(min); const h = Math.floor(min / 60), m = min % 60; return h ? `${h} h${m ? ` ${m} min` : ''}` : `${m} min`; };
 let repGid = 0;
 
 /* Línea (con área o con media de 7 días). pts: [[x, y]] con x = día desde el inicio del periodo */
@@ -6083,7 +6084,7 @@ function repBars(P, vals, ref, { col, W = 250, H = 110, fmt = v => repN(v, 0), l
 /* Todos los datos del informe, del periodo [from, to] */
 function reportData(months) {
   const to = todayISO(), st = state.settings;
-  const firstAny = [...state.sessions.map(s => s.date), ...state.bodyMetrics.map(m => m.date), ...Object.keys(state.meals || {}).filter(d => mealsOf(d).length)].sort()[0] || to;
+  const firstAny = [...state.sessions.map(s => s.date), ...(state.cardio || []).map(c => c.date), ...state.bodyMetrics.map(m => m.date), ...Object.keys(state.meals || {}).filter(d => mealsOf(d).length)].sort()[0] || to;
   let from = months ? addDays(to, -Math.round(months * 30.44)) : firstAny; if (from < firstAny) from = firstAny;
   const nDays = Math.max(1, repDays(from, to)), weeks = Math.max(1, (nDays + 1) / 7), inR = d => d >= from && d <= to;
   const bm = [...state.bodyMetrics].filter(m => inR(m.date)).sort((a, b) => (a.date < b.date ? -1 : 1));
@@ -6094,6 +6095,20 @@ function reportData(months) {
   const trainDays = new Set(ses.map(s => s.date));
   for (const r of Object.values(state.retos || {})) for (const h of [...(r.history || []), ...(r.tests || [])]) if (inR(h.date)) trainDays.add(h.date);
   for (const h of state.taller?.log || []) if (inR(h.date)) trainDays.add(h.date);
+  const strDays = new Set(trainDays); // días de fuerza (sesiones, retos, taller); el cardio se suma después
+  // 🚴 cardio: bici, natación, carrera, caminatas… (cuenta como día entrenado y tiene su página)
+  const car = (state.cardio || []).filter(c => inR(c.date) && +c.minutes > 0);
+  for (const c of car) trainDays.add(c.date);
+  const cdMap = new Map();
+  for (const c of car) {
+    const T = cardioType(c.type), o = cdMap.get(c.type) || { key: c.type, label: T.label, icon: T.icon || '🔥', n: 0, min: 0, km: 0, m: 0, kcal: 0, long: null, far: null };
+    o.n++; o.min += +c.minutes || 0; o.kcal += +c.kcal || 0; o.km += +c.km || 0; o.m += +c.m || 0;
+    if (!o.long || +c.minutes > +o.long.minutes) o.long = c;
+    const dist = +c.km || (+c.m ? c.m / 1000 : 0); if (dist > 0 && (!o.far || dist > (+o.far.km || o.far.m / 1000))) o.far = c;
+    cdMap.set(c.type, o);
+  }
+  const cdT = [...cdMap.values()].sort((a, b) => b.min - a.min);
+  const cdTot = cdT.reduce((a, o) => ({ n: a.n + o.n, min: a.min + o.min, km: a.km + o.km, m: a.m + o.m, kcal: a.kcal + o.kcal }), { n: 0, min: 0, km: 0, m: 0, kcal: 0 });
   // fuerza: los ejercicios con más sesiones en el periodo (mejor 1RM de cada sesión)
   const exMap = new Map();
   for (const s of ses) for (const e of s.exercises) {
@@ -6116,12 +6131,14 @@ function reportData(months) {
   const stepsW = wk.map(ds => avgOf(ds, d => stepsOf(d)));
   const tonW = wk.map(ds => { let t = 0; for (const s of ses) if (ds.includes(s.date)) for (const e of s.exercises) for (const x of e.sets) if (x.w > 0 && x.r > 0 && !isTimedEx(e)) t += x.w * x.r; return t || null; });
   const sesW = wk.map(ds => ds.filter(d => trainDays.has(d)).length);
+  const cdW = wk.map(ds => car.filter(c => ds.includes(c.date)).reduce((a, c) => a + (+c.minutes || 0), 0));
+  const cdKmW = wk.map(ds => car.filter(c => ds.includes(c.date)).reduce((a, c) => a + (+c.km || 0), 0));
   const dietDays = Object.keys(state.meals || {}).filter(d => inR(d) && mealsOf(d).length);
   const protOk = dietDays.filter(d => totalsOf(d).prot >= (st.targetProt || 0) * .95).length;
   const allSteps = Object.keys(state.steps || {}).filter(inR).map(stepsOf).filter(v => v !== null);
   const mv = muscleVolume(Math.min(28, nDays + 1)), mw = Math.min(4, weeks);
   const mus = Object.entries(mv).map(([m, v]) => [MUSCLE_NAMES[m] || m, v / mw]).filter(x => x[1] >= .5).sort((a, b) => b[1] - a[1]).slice(0, 10);
-  return { from, to, months, nDays, weeks, W, C, avg7, ses, trainDays, ex, prs, mon0, nW, wk, kcalW, protW, stepsW, tonW, sesW, dietDays, protOk, allSteps, mus,
+  return { from, to, months, nDays, weeks, W, C, avg7, ses, trainDays, strDays, car, cdT, cdTot, cdW, cdKmW, ex, prs, mon0, nW, wk, kcalW, protW, stepsW, tonW, sesW, dietDays, protOk, allSteps, mus,
     name: profileOf()?.name || '', goal: profileOf() ? goalName(profileOf()) : '', tK: st.targetKcal || 0, tP: st.targetProt || 0 };
 }
 
@@ -6135,19 +6152,22 @@ function reportSummary(D, P) {
   const dp = D.dietDays.length ? D.dietDays.reduce((a, d) => a + totalsOf(d).prot, 0) / D.dietDays.length : null;
   const sAvg = D.allSteps.length ? D.allSteps.reduce((a, b) => a + b, 0) / D.allSteps.length : null;
   const nT = D.trainDays.size, perWk = nT / D.weeks;
+  const cdLine = D.cdTot.n ? [D.cdTot.km > 0 ? `${repN(D.cdTot.km, 0)} km` : '', D.cdTot.m > 0 ? `${repN(D.cdTot.m / 1000, 1)} km nadando` : ''].filter(Boolean).join(' · ') : '';
   const kpis = [
     ['Peso', dW !== null ? `${sgn(dW)} kg` : '—', D.W.length ? `${repN(D.W[0][1])} → ${repN(D.W[D.W.length - 1][1])} kg` : 'sin pesajes', P.cy],
     ['Cintura', dC !== null ? `${sgn(dC)} cm` : '—', D.C.length ? `${repN(D.C[0][1])} → ${repN(D.C[D.C.length - 1][1])} cm` : 'sin medidas', P.vi],
     ['Fuerza media', strAvg !== null ? `${strAvg >= 0 ? '+' : '−'}${repN(Math.abs(strAvg), 0)} %` : '—', strAvg !== null ? `1RM de tus ${D.ex.length} ejercicios clave` : 'pocas sesiones repetidas', P.em],
     ['Días entrenados', String(nT), `${repN(perWk)} por semana`, P.am],
     ['Proteína', dp !== null ? `${repN(dp, 0)} g/día` : '—', dp !== null ? `objetivo ${D.tP} g · ${Math.round(D.protOk / D.dietDays.length * 100)} % de días` : 'sin comidas apuntadas', P.ro],
-    ['Pasos', sAvg !== null ? `${repN(sAvg, 0)}/día` : '—', sAvg !== null ? `${D.allSteps.length} días apuntados` : 'sin pasos apuntados', P.cy]
+    D.cdTot.n ? ['Cardio', repDur(D.cdTot.min), `${plural(D.cdTot.n, 'sesión', 'sesiones')}${cdLine ? ' · ' + cdLine : ''}`, P.cy] // quien hace cardio lo ve aquí; los pasos siguen en la página 2
+      : ['Pasos', sAvg !== null ? `${repN(sAvg, 0)}/día` : '—', sAvg !== null ? `${D.allSteps.length} días apuntados` : 'sin pasos apuntados', P.cy]
   ];
   // resumen en texto, solo con lo que hay
   const sum = [];
   if (dW !== null) sum.push(`Tu peso ha ${dW < -0.2 ? `bajado <b>${repN(-dW)} kg</b>` : dW > 0.2 ? `subido <b>${repN(dW)} kg</b>` : 'quedado <b>estable</b>'}${dC !== null && Math.abs(dC) >= .5 ? ` y tu cintura ha ${dC < 0 ? `bajado <b>${repN(-dC)} cm</b>` : `subido <b>${repN(dC)} cm</b>`}` : ''}.`);
   if (strAvg !== null) sum.push(`Tu fuerza estimada ha ${strAvg >= 0 ? 'subido' : 'bajado'} de media un <b>${repN(Math.abs(strAvg), 0)} %</b>${best && best.pct > 0 ? `; donde más, en <b>${esc(best.name.toLowerCase())}</b> (+${repN(best.pct, 0)} %)` : ''}.`);
   if (nT) sum.push(`Has entrenado <b>${nT} días</b>, unos <b>${repN(perWk)} por semana</b>.`);
+  if (D.cdTot.n) { const top = D.cdT[0]; sum.push(`De cardio llevas <b>${repDur(D.cdTot.min)}</b> en ${plural(D.cdTot.n, 'sesión', 'sesiones')}${cdLine ? ` (${cdLine})` : ''}${D.cdT.length > 1 ? `, sobre todo <b>${esc(top.label.toLowerCase())}</b>` : ''}.`); }
   if (dp !== null && D.tP) sum.push(`Has cumplido la proteína en <b>${Math.round(D.protOk / D.dietDays.length * 100)} %</b> de los días apuntados.`);
   return { kpis, sum, dW, dC, sgn, strAvg, best, dp, nT, perWk };
 }
@@ -6160,11 +6180,12 @@ function reportHTML(months, light) {
   const xl = () => { const n = D.nDays; return `<div class="xl">${[0, n / 3, 2 * n / 3, n].map(i => `<span>${repDay(addDays(D.from, Math.round(i)))}</span>`).join('')}</div>`; };
   const logo = 'icons/logo-128.png';
   const head = (t, s) => `<div class="ph"><img src="${logo}" alt=""/><div><h2>${t}</h2><p>${s}</p></div></div>`;
-  const foot = n => `<div class="foot"><span>FITNESTEBAN · Informe de progreso${D.name ? ' · ' + esc(D.name) : ''} · ${repDay(D.from)} – ${repDay(D.to)}</span><span>${n} / 4</span></div>`;
+  const NP = D.car.length ? 5 : 4; // con cardio, una página más
+  const foot = n => `<div class="foot"><span>FITNESTEBAN · Informe de progreso${D.name ? ' · ' + esc(D.name) : ''} · ${repDay(D.from)} – ${repDay(D.to)}</span><span>${n} / ${NP}</span></div>`;
   // calendario (máx. 26 semanas, las más recientes)
   const wks = D.wk.slice(-26), heat = `<div class="heat"><div class="wd">${'LMXJVSD'.split('').map(c => `<span>${c}</span>`).join('')}</div>${wks.map((ds, k) => {
     const mon = addDays(D.mon0, (D.nW - wks.length + k) * 7);
-    return `<div class="wk">${Array.from({ length: 7 }, (_, j) => { const d = addDays(mon, j); return `<i class="${d < D.from || d > D.to ? 'c0' : D.trainDays.has(d) ? 'c2' : 'c1'}"></i>`; }).join('')}</div>`; }).join('')}</div>`;
+    return `<div class="wk">${Array.from({ length: 7 }, (_, j) => { const d = addDays(mon, j); return `<i class="${d < D.from || d > D.to ? 'c0' : D.strDays.has(d) ? 'c2' : D.trainDays.has(d) ? 'c3' : 'c1'}"></i>`; }).join('')}</div>`; }).join('')}</div>`;
   const exCards = D.ex.map((e, k) => { const c = [P.cy, P.em, P.am, P.vi, P.ro, P.cy][k];
     return `<div class="exc" style="${card}"><div class="exh"><div><b>${esc(e.name)}</b><small>${e.muscle ? e.muscle + ' · ' : ''}1RM estimado · ${e.pts.length} sesiones</small></div><div class="exv"><span>${repN(e.first)} → <b style="color:${c}">${repN(e.last)} kg</b></span><em style="color:${c}">${e.pct >= 0 ? '+' : '−'}${repN(Math.abs(e.pct), 0)} %</em></div></div>${repLine(P, e.pts.map(p => [repDays(D.from, p.d), p.v]), { W: 230, H: 118, col: c, n: D.nDays, labels: false, dots: e.pts.length <= 12, pad: [4, 8, 6, 6] })}</div>`; }).join('');
   const prs = D.prs.map(r => `<tr><td>${esc(r.name)}</td><td class="mu">${fmtKg(r.bestW)} × ${r.bestWReps}</td><td class="r"><b>${repN(r.best1)}</b> kg</td><td class="r mu">${repDay(r.best1Date)}</td></tr>`).join('');
@@ -6213,7 +6234,7 @@ function reportHTML(months, light) {
   #printRoot .exh{display:flex;justify-content:space-between;gap:8px}#printRoot .exh b{font-size:11.5px;display:block}#printRoot .exh small{font-size:9px;color:${P.mu}}
   #printRoot .exv{text-align:right;white-space:nowrap}#printRoot .exv span{display:block;font-size:10px;color:${P.tx2}}#printRoot .exv em{font-style:normal;font-weight:900;font-size:15px}
   #printRoot table{width:100%;border-collapse:collapse;font-size:11px}#printRoot td{padding:7px 4px;border-top:1px solid ${P.line}}#printRoot tr:first-child td{border-top:0}
-  #printRoot td.mu{color:${P.mu}}#printRoot td.r{text-align:right;white-space:nowrap}
+  #printRoot td.mu,#printRoot td .mu{color:${P.mu}}#printRoot tr.th td{font-size:8.5px;letter-spacing:.12em;text-transform:uppercase;color:${P.mu};font-weight:700;padding-top:0}#printRoot td.r{text-align:right;white-space:nowrap}
   #printRoot .mrow{display:grid;grid-template-columns:76px 1fr 26px;align-items:center;gap:8px;font-size:11px;margin:7px 0}#printRoot .mrow b{text-align:right}
   #printRoot .mbar{position:relative;height:10px;border-radius:6px;background:${P.soft}}
   #printRoot .mbar .zone{position:absolute;top:0;bottom:0;background:${P.em}22;border-left:1px dashed ${P.em}88;border-right:1px dashed ${P.em}88}
@@ -6222,15 +6243,27 @@ function reportHTML(months, light) {
   #printRoot .heat{display:flex;gap:4px;margin-top:4px}#printRoot .heat .wd,#printRoot .heat .wk{display:grid;grid-template-rows:repeat(7,${wks.length > 18 ? 14 : 19}px);gap:4px}
   #printRoot .heat .wd span{font-size:9px;color:${P.mu};line-height:${wks.length > 18 ? 14 : 19}px;width:12px}
   #printRoot .heat i{display:block;width:${wks.length > 18 ? 14 : 19}px;height:${wks.length > 18 ? 14 : 19}px;border-radius:4px}
-  #printRoot .c0{background:transparent}#printRoot .c1{background:${P.soft}}#printRoot .c2{background:${P.em}}
+  #printRoot .c0{background:transparent}#printRoot .c1{background:${P.soft}}#printRoot .c2{background:${P.em}}#printRoot .c3{background:${P.cy}}
   #printRoot .tips p{font-size:11px;line-height:1.7;color:${P.tx2}}#printRoot .tips b{color:${P.tx}}
   #printRoot .foot{position:absolute;left:13mm;right:13mm;bottom:8mm;display:flex;justify-content:space-between;font-size:8.5px;color:${P.mu};letter-spacing:.04em;border-top:1px solid ${P.line};padding-top:6px}`;
   const wmark = '<div class="wm">FITNES<i>T</i>EBAN</div>';
+  // 🚴 página de cardio (solo si hay): totales, minutos por semana, cada actividad y sus mejores marcas
+  const cdDist = o => [o.km > 0 ? `${repN(o.km, o.km < 100 ? 1 : 0)} km` : '', o.m > 0 ? `${repN(o.m, 0)} m` : ''].filter(Boolean).join(' · ') || '—';
+  const cdBest = c => c ? `${c.km > 0 ? `${repN(+c.km, 1)} km` : `${repN(+c.m, 0)} m`} · ${repDay(c.date)}` : '—';
+  const cdRows = D.cdT.map(o => `<tr><td>${o.icon} ${esc(o.label)}</td><td class="r">${o.n}</td><td class="r">${repDur(o.min)}</td><td class="r">${cdDist(o)}</td><td class="r mu">${o.kcal ? repN(o.kcal, 0) : '—'}</td></tr>`).join('');
+  const cdRec = D.cdT.map(o => `<tr><td>${o.icon} ${esc(o.label)}</td><td class="r">${repDur(+o.long.minutes)} <span class="mu">· ${repDay(o.long.date)}</span></td><td class="r">${cdBest(o.far)}</td><td class="r mu">${repDur(o.min / o.n)}</td></tr>`).join('');
+  const cdPage = !D.car.length ? '' : `<section class="page">${head('Cardio', 'Todas tus actividades de cardio del periodo')}<div class="stack">
+  <div class="rp-card"><h3>En total</h3><div class="rp-stat"><div><small>Sesiones</small><b>${D.cdTot.n}</b></div><div><small>Tiempo</small><b>${repDur(D.cdTot.min)}</b></div><div><small>Distancia</small><b>${D.cdTot.km || D.cdTot.m ? repN(D.cdTot.km + D.cdTot.m / 1000, 1) + ' km' : '—'}</b></div><div><small>Kcal estimadas</small><b>${D.cdTot.kcal ? repN(D.cdTot.kcal, 0) : '—'}</b></div></div></div>
+  <div class="rp-card"><h3>Minutos por semana <span>la OMS recomienda al menos 150 de actividad moderada</span></h3>${repBars(P, D.cdW, 150, { col: P.cy, W: 520, H: 105, lab: 'recomendado', ge: true, fmt: v => repN(v, 0) + ' min' })}</div>
+  ${D.cdKmW.some(v => v > 0) ? `<div class="rp-card"><h3>Kilómetros por semana <span>bici, carrera, caminatas… (sin natación)</span></h3>${repBars(P, D.cdKmW, D.cdKmW.filter(v => v).reduce((a, b) => a + b, 0) / D.cdKmW.filter(v => v).length, { col: P.em, W: 520, H: 90, lab: 'media', ge: true, fmt: v => repN(v, 0) + ' km' })}</div>` : ''}
+  <div class="rp-card"><h3>Por actividad</h3><table><tr class="th"><td>Actividad</td><td class="r">Sesiones</td><td class="r">Tiempo</td><td class="r">Distancia</td><td class="r">Kcal</td></tr>${cdRows}</table></div>
+  <div class="rp-card"><h3>Mejores marcas</h3><table><tr class="th"><td>Actividad</td><td class="r">Sesión más larga</td><td class="r">Mayor distancia</td><td class="r">Media por sesión</td></tr>${cdRec}</table></div>
+</div>${foot(4)}</section>`;
   return `<style>${css}</style>
 <section class="page"><div class="brand"><img src="${logo}" alt=""/><div>${wmark}<small>Informe de progreso</small></div></div>
   <div class="hero"><span class="tag">${per}</span><h1>${D.name ? esc(D.name) + ',<br/>' : ''}tu evolución <em>en datos</em></h1>
     ${D.goal ? `<p>Objetivo: <b>${esc(D.goal)}</b></p>` : ''}
-    <div class="meta"><span>📅 ${repDay(D.from)} ${parseISO(D.from).getFullYear()} → ${repDay(D.to)} ${parseISO(D.to).getFullYear()}</span><span>⚖️ ${D.W.length} pesajes</span><span>🏋️ ${D.ses.length} sesiones</span><span>🍽️ ${D.dietDays.length} días apuntados</span></div></div>
+    <div class="meta"><span>📅 ${repDay(D.from)} ${parseISO(D.from).getFullYear()} → ${repDay(D.to)} ${parseISO(D.to).getFullYear()}</span><span>⚖️ ${D.W.length} pesajes</span><span>🏋️ ${D.ses.length} sesiones</span>${D.car.length ? `<span>🚴 ${D.car.length} de cardio</span>` : ''}<span>🍽️ ${D.dietDays.length} días apuntados</span></div></div>
   <div class="kpis">${kpis}</div>
   <div class="rp-card summary"><h3>En resumen</h3><p>${sum.join(' ') || 'Aún hay pocos datos en este periodo. Sigue apuntando y el informe se irá llenando.'}</p>
     <p class="note">Fuerza: 1RM estimado con la fórmula de Epley (tope de 12 repeticiones). Informe orientativo generado por FITNESTEBAN el ${repDay(todayISO())} ${parseISO(todayISO()).getFullYear()}: no sustituye el consejo de un profesional sanitario.</p></div>
@@ -6247,21 +6280,22 @@ function reportHTML(months, light) {
   ${D.ex.length ? `<div class="exg">${exCards}</div>` : `<div class="rp-card">${none('Hacen falta al menos 2 sesiones de un mismo ejercicio para ver su evolución.')}</div>`}
   ${prs ? `<div class="rp-card" style="margin-top:9px"><h3>Récords del periodo <span>mejor serie · 1RM estimado · fecha</span></h3><table>${prs}</table></div>` : ''}
   ${foot(3)}</section>
+${cdPage}
 <section class="page">${head('Constancia y volumen', 'Cuánto y cómo has entrenado')}<div class="stack">
-  <div class="rp-card"><h3>Días entrenados <span>${wks.length < D.nW ? `últimas ${wks.length} semanas · ` : ''}verde = has entrenado</span></h3>${heat}
+  <div class="rp-card"><h3>Días entrenados <span>${wks.length < D.nW ? `últimas ${wks.length} semanas · ` : ''}${D.car.length ? 'verde = fuerza · azul = solo cardio' : 'verde = has entrenado'}</span></h3>${heat}
     <div class="rp-stat"><div><small>Días</small><b>${nT}</b></div><div><small>Por semana</small><b>${repN(perWk)}</b></div><div><small>Mejor semana</small><b>${Math.max(0, ...D.sesW)} días</b></div><div><small>Semanas sin entrenar</small><b>${D.sesW.filter(c => !c).length}</b></div></div></div>
   <div class="rp-card"><h3>Series semanales por músculo <span>media de las últimas ${Math.round(Math.min(4, D.weeks))} semanas</span></h3>${mus || none('Sin series en las últimas semanas.')}
     ${mus ? `<div class="leg"><span><i style="background:${P.em}55"></i>zona orientativa 10–20</span><span><i style="background:${P.em}"></i>dentro</span><span><i style="background:${P.am}"></i>fuera</span></div>` : ''}</div>
   <div class="rp-card"><h3>Volumen total por semana <span>kg × repeticiones de todas tus series</span></h3>${D.tonW.some(v => v) ? repBars(P, D.tonW, D.tonW.filter(v => v).reduce((a, b) => a + b, 0) / D.tonW.filter(v => v).length, { col: P.vi, W: 520, H: 95, lab: 'media', ge: true, fmt: v => repN(v, 0) + ' kg' }) : none('Sin series con peso en este periodo.')}</div>
   ${tips.length ? `<div class="rp-card tips"><h3>Claves del periodo</h3>${tips.map(t => `<p>${t}</p>`).join('')}</div>` : ''}
-</div>${foot(4)}</section>`;
+</div>${foot(NP)}</section>`;
 }
 
 function reportModal() {
   let months = 3, light = false;
   const opt = (k, v, cur, t) => `<button class="chip ${cur ? 'chip-on' : ''} justify-center whitespace-nowrap !px-2 !py-2.5 text-[13px] font-bold" data-mact="${k}" data-v="${v}" type="button">${t}</button>`;
   const html = () => `<h2 class="text-lg font-black">📄 Informe de progreso</h2>
-    <p class="text-xs text-mute mt-1">Un PDF de 4 páginas con tu evolución: peso, cintura, fuerza, récords, constancia, dieta y pasos. Se crea en tu móvil con tus datos; no se envía a ningún sitio.</p>
+    <p class="text-xs text-mute mt-1">Un PDF de 4 o 5 páginas con tu evolución: peso, cintura, fuerza, récords, cardio, constancia, dieta y pasos. Se crea en tu móvil con tus datos; no se envía a ningún sitio.</p>
     <div class="lbl mt-4 mb-1.5">Periodo</div><div class="grid grid-cols-4 gap-1.5">${[[1, '1 mes'], [3, '3 meses'], [6, '6 meses'], [0, 'Todo']].map(([v, t]) => opt('per', v, months === v, t)).join('')}</div>
     <div class="lbl mt-4 mb-1.5">Versión</div><div class="grid grid-cols-2 gap-1.5">${opt('ver', 0, !light, '🌙 Digital (oscura)')}${opt('ver', 1, light, '🖨️ Para imprimir (clara)')}</div>
     <button class="btn-primary w-full mt-4" data-mact="go" type="button">Crear informe</button>`;
@@ -6353,7 +6387,7 @@ function evoCardHTML() {
   return `<section class="card p-4 mb-3 evo">
     <h3 class="section-title">📈 Tu evolución</h3>
       <div class="evo-per">${per.map(([v, t]) => `<button class="${m === v ? 'on' : ''}" data-act="evoM" data-v="${v}" type="button">${t}</button>`).join('')}</div>
-    <div class="evo-grid">${R.kpis.map(([a, b, c, k], i) => `<div class="evo-k" style="--k:${k}"><small>${['Peso', 'Cintura', 'Fuerza', 'Entrenos', 'Proteína', 'Pasos'][i] || a}</small><b>${b}</b><span>${c}</span></div>`).join('')}</div>
+    <div class="evo-grid">${R.kpis.map(([a, b, c, k], i) => `<div class="evo-k" style="--k:${k}"><small>${['Peso', 'Cintura', 'Fuerza', 'Entrenos', 'Proteína', a][i] || a}</small><b>${b}</b><span>${c}</span></div>`).join('')}</div>
     ${R.sum.length ? `<p class="evo-sum">${R.sum.slice(0, 2).join(' ')}</p>` : '<p class="evo-sum">Aún hay pocos datos en este periodo. Sigue apuntando y aquí verás tu evolución.</p>'}
   </section>`;
 }
@@ -8810,6 +8844,7 @@ function recipeView(ml, o) {
 /* Tercer campo opcional: 'admin' = solo lo ve el administrador; 'quiet' = arreglo sin aviso para nadie (tampoco el administrador).
    El resto de usuarios no reciben aviso por esas versiones; en el historial les sale «Mejoras en la aplicación». */
 const CHANGELOG = [
+  ['5.34.0', ['📄 El informe de progreso ya incluye tu cardio: bici, natación, carrera, caminatas… Tiene una página propia con tiempo, kilómetros, minutos por semana, cada actividad y tus mejores marcas, y además cuenta en los días entrenados y en el resumen.']],
   ['5.33.4', ['🔻 Nuevo bloque TORSO EN V en la biblioteca: 5 días de 35–45 minutos para ensanchar hombros y espalda y marcar el pecho alto, con superseries para que quepa todo y la pierna fuerte. Lo tienes en Entreno → Bloques, con su «Cómo usarlo» en el ⋯.']],
   ['5.33.3', ['🤖 IA: si Google no contesta, se pasa antes a otro modelo y la espera tiene un tope, para que no se quede «pensando» sin fin.'], 'quiet'],
   ['5.33.2', ['🤖 IA: cuando Google está saturado o tu clave se queda sin cupo, se prueba enseguida otro modelo (incluido uno ligero con cupo aparte) y, si aun así falla, se explica el motivo real.'], 'quiet'],
@@ -9307,7 +9342,7 @@ const GUIDE = [
     '🔥 <b>Mapa muscular</b>: «Ahora» muestra qué músculos siguen cargados y cuándo estarán listos; «7 días» y «30 días», cuánto has trabajado cada uno. Desliza sobre el mapa para cambiar. La figura es femenina o masculina según el sexo de tu perfil (Ajustes).',
     '🧠 <b>Resumen semanal</b>: analiza 7 días de fuerza, dieta, cardio y peso y te da 3 acciones para la semana siguiente.',
     '📈 <b>Tu evolución</b>: peso, cintura, fuerza, entrenos, proteína y pasos del periodo que elijas (1, 3 o 6 meses, o todo). Si entrenas, sale debajo del mapa muscular; si no, arriba.',
-    '📄 <b>Informe de progreso</b>: un PDF de 4 páginas con toda tu evolución, en versión digital (oscura) o para imprimir (clara). Se crea en tu móvil en unos segundos y luego eliges: ☁️ guardarlo en Drive (carpeta FITNESTEBAN › Informes), 📤 compartirlo o ⬇️ descargarlo.',
+    '📄 <b>Informe de progreso</b>: un PDF de 4 páginas con toda tu evolución (5 si haces cardio: bici, natación, carrera…), en versión digital (oscura) o para imprimir (clara). Se crea en tu móvil en unos segundos y luego eliges: ☁️ guardarlo en Drive (carpeta FITNESTEBAN › Informes), 📤 compartirlo o ⬇️ descargarlo.',
     '🏆 <b>Récords</b> y «Fuerza por ejercicio» (1RM estimado): «🔎 Cambiar» busca por nombre o por grupo muscular. En la rutina, «📈 Tu progreso ›» abre la gráfica de ese ejercicio. En el <b>historial</b> ves sesiones, retos y tests; puedes borrar una sesión mal guardada.'
   ]],
   ['🔒 Datos, copias y PIN', [
