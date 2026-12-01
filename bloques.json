@@ -1,5 +1,626 @@
 [
  {
+  "lib": "pub_torsov1",
+  "name": "TORSO EN V",
+  "icon": "🔺",
+  "adminOnly": true,
+  "desc": "Cinco días de unos 35–45 minutos (con el calentamiento) para verte más ancho de hombros y espalda y con el pecho alto marcado, con y sin ropa: el torso manda (unas 12 series de pecho y 15 de espalda a la semana) y la pierna se mantiene fuerte con sentadilla frontal, búlgara, peso muerto rumano y hip thrust. Las superseries (🔗) hacen que quepa todo en poco tiempo, y el último día acaba con 10 minutos de swings como cardio.\nCómo usarlo: haz los días siempre en orden, del 1 al 5, cuando te venga bien, aunque caiga en fin de semana; si un día no puedes, sigue con el que toca, sin saltártelo, y no encadenes más de 3 días seguidos. En las superseries haz una serie de cada ejercicio seguidas y descansa al final. Deja 1–2 repeticiones en recámara en los ejercicios pesados y sube el peso cuando completes el máximo de repeticiones en todas las series. Cada 4 semanas, una de descarga: la mitad de series con el mismo peso. Para que se note, déficit moderado y proteína alta.",
+  "author": "Esteban",
+  "at": "2026-12-01",
+  "perWeek": 5,
+  "days": [
+   {
+    "label": "EMPUJE",
+    "rotation": true,
+    "title": "Día 1 · Empuje",
+    "subtitle": "Pecho alto pesado, fondos, laterales y tríceps",
+    "exercises": [
+     {
+      "id": "tv_incline",
+      "block": "🏋️ Pecho alto pesado",
+      "sets": 4,
+      "minReps": 6,
+      "maxReps": 8,
+      "increment": 2,
+      "rest": 120,
+      "bw": false,
+      "alts27": true,
+      "variants": [
+       {
+        "name": "Press inclinado con mancuernas",
+        "note": "Banco a 30º, baja en 2 s hasta notar el estiramiento."
+       },
+       {
+        "name": "Press inclinado con barra",
+        "note": "Banco a 30º, barra a la parte alta del pecho."
+       },
+       {
+        "name": "Flexiones declinadas",
+        "note": "Pies en el banco. 0 kg = peso corporal."
+       }
+      ]
+     },
+     {
+      "id": "tv_dips",
+      "block": "💪 Pecho y tríceps",
+      "sets": 3,
+      "minReps": 8,
+      "maxReps": 12,
+      "increment": 2,
+      "rest": 90,
+      "bw": true,
+      "alts27": true,
+      "variants": [
+       {
+        "name": "Fondos en paralelas",
+        "note": "Torso inclinado hacia delante para cargar el pecho. 0 kg = peso corporal."
+       },
+       {
+        "name": "Flexiones declinadas",
+        "note": "Pies en el banco. 0 kg = peso corporal."
+       },
+       {
+        "name": "Press de banca con mancuernas",
+        "note": "Codos a 45º."
+       }
+      ]
+     },
+     {
+      "id": "tv_lat1",
+      "block": "🔗 Superserie 1/2 · Hombro lateral",
+      "sets": 3,
+      "minReps": 12,
+      "maxReps": 15,
+      "increment": 1,
+      "rest": 15,
+      "bw": false,
+      "alts27": true,
+      "variants": [
+       {
+        "name": "Elevaciones laterales con mancuernas",
+        "note": "Superserie: sin descansar, pasa a la extensión de tríceps. Sin impulso, codos algo flexionados."
+       },
+       {
+        "name": "Elevaciones laterales con banda",
+        "note": "Controla la bajada."
+       }
+      ]
+     },
+     {
+      "id": "tv_tri1",
+      "block": "🔗 Superserie 2/2 · Tríceps",
+      "sets": 3,
+      "minReps": 10,
+      "maxReps": 15,
+      "increment": 2.5,
+      "rest": 60,
+      "bw": false,
+      "alts27": true,
+      "variants": [
+       {
+        "name": "Extensión en polea con cuerda",
+        "note": "Codos pegados, abre la cuerda abajo. Después descansa y repite la superserie."
+       },
+       {
+        "name": "Extensión sobre la cabeza con mancuerna",
+        "note": "Codos hacia el techo."
+       },
+       {
+        "name": "Press francés con barra Z",
+        "note": "Codos fijos."
+       }
+      ]
+     },
+     {
+      "id": "tv_fly",
+      "block": "🎯 Pecho alto",
+      "sets": 2,
+      "minReps": 12,
+      "maxReps": 15,
+      "increment": 1,
+      "rest": 60,
+      "bw": false,
+      "alts27": true,
+      "variants": [
+       {
+        "name": "Aperturas en banco inclinado",
+        "note": "Banco a 30º, codos algo flexionados."
+       },
+       {
+        "name": "Aperturas con mancuernas",
+        "note": "Abre hasta notar el estiramiento."
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "label": "TIRÓN",
+    "rotation": true,
+    "title": "Día 2 · Tirón",
+    "subtitle": "Dominadas pesadas, remo, pullover y bíceps",
+    "exercises": [
+     {
+      "id": "tv_pullup",
+      "block": "🦅 Dorsal pesado",
+      "sets": 4,
+      "minReps": 5,
+      "maxReps": 8,
+      "increment": 2,
+      "rest": 120,
+      "bw": true,
+      "alts27": true,
+      "variants": [
+       {
+        "name": "Dominadas pronas",
+        "note": "Pecho a la barra. Si pasas de 8, añade lastre. 0 kg = peso corporal."
+       },
+       {
+        "name": "Dominadas asistidas con banda",
+        "note": "Banda bajo las rodillas. 0 kg = peso corporal."
+       },
+       {
+        "name": "Dominadas negativas",
+        "note": "Baja en 4–5 s. 0 kg = peso corporal."
+       }
+      ]
+     },
+     {
+      "id": "tv_row",
+      "block": "🔙 Espalda",
+      "sets": 3,
+      "minReps": 8,
+      "maxReps": 10,
+      "increment": 2,
+      "rest": 90,
+      "bw": false,
+      "alts27": true,
+      "variants": [
+       {
+        "name": "Remo con mancuernas en banco inclinado",
+        "note": "Pecho apoyado en el banco a 30º, codos atrás."
+       },
+       {
+        "name": "Remo con barra",
+        "note": "Torso a 45º, barra al ombligo."
+       },
+       {
+        "name": "Remo invertido en TRX",
+        "note": "Cuerpo recto. 0 kg = peso corporal."
+       }
+      ]
+     },
+     {
+      "id": "tv_pullover",
+      "block": "🔗 Superserie 1/2 · Dorsal",
+      "sets": 3,
+      "minReps": 12,
+      "maxReps": 15,
+      "increment": 2.5,
+      "rest": 15,
+      "bw": false,
+      "alts27": true,
+      "variants": [
+       {
+        "name": "Pullover en polea",
+        "note": "Superserie: sin descansar, pasa a el curl. De pie a 1–1,5 m de la polea, tronco inclinado, brazos casi rectos: baja la barra en arco hasta los muslos."
+       },
+       {
+        "name": "Pullover con mancuerna",
+        "note": "Tumbado en el banco, codos fijos."
+       }
+      ]
+     },
+     {
+      "id": "tv_curl",
+      "block": "🔗 Superserie 2/2 · Bíceps",
+      "sets": 3,
+      "minReps": 8,
+      "maxReps": 12,
+      "increment": 2,
+      "rest": 60,
+      "bw": false,
+      "alts27": true,
+      "variants": [
+       {
+        "name": "Curl con barra Z",
+        "note": "Codos pegados, sin balanceo. Después descansa y repite la superserie."
+       },
+       {
+        "name": "Curl con mancuernas alterno",
+        "note": "Supina al subir."
+       },
+       {
+        "name": "Curl en polea",
+        "note": "Tensión constante."
+       }
+      ]
+     },
+     {
+      "id": "tv_face",
+      "block": "🎯 Hombro posterior",
+      "sets": 2,
+      "minReps": 15,
+      "maxReps": 20,
+      "increment": 1,
+      "rest": 45,
+      "bw": false,
+      "alts27": true,
+      "variants": [
+       {
+        "name": "Face pull",
+        "note": "Cuerda a la cara, codos altos, abre al final."
+       },
+       {
+        "name": "Pájaros con mancuernas",
+        "note": "Torso inclinado."
+       },
+       {
+        "name": "Remo invertido en TRX",
+        "note": "Codos abiertos a la altura de los hombros. 0 kg = peso corporal."
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "label": "PIERNA",
+    "rotation": true,
+    "title": "Día 3 · Pierna y core",
+    "subtitle": "Sentadilla frontal, búlgara, rueda y gemelos",
+    "exercises": [
+     {
+      "id": "tv_front",
+      "block": "🏋️ Pierna pesada",
+      "sets": 4,
+      "minReps": 6,
+      "maxReps": 8,
+      "increment": 2.5,
+      "rest": 120,
+      "bw": false,
+      "alts27": true,
+      "variants": [
+       {
+        "name": "Sentadilla frontal",
+        "note": "En el soporte. Barra sobre los hombros delante, codos altos, baja a la paralela."
+       },
+       {
+        "name": "Sentadilla trasera con barra",
+        "note": "En el soporte, core apretado."
+       },
+       {
+        "name": "Sentadilla goblet",
+        "note": "Mancuerna al pecho."
+       }
+      ]
+     },
+     {
+      "id": "tv_bulg",
+      "block": "🦵 Pierna",
+      "sets": 3,
+      "minReps": 8,
+      "maxReps": 10,
+      "increment": 2,
+      "rest": 90,
+      "bw": false,
+      "alts27": true,
+      "variants": [
+       {
+        "name": "Sentadilla búlgara",
+        "note": "Con mancuernas, pie trasero en el banco. Reps por pierna."
+       },
+       {
+        "name": "Zancadas con mancuernas",
+        "note": "Paso largo, reps por pierna."
+       },
+       {
+        "name": "Step-up con mancuernas",
+        "note": "Sube empujando con el talón."
+       }
+      ]
+     },
+     {
+      "id": "tv_wheel",
+      "block": "🔗 Superserie 1/2 · Core",
+      "sets": 3,
+      "minReps": 8,
+      "maxReps": 12,
+      "increment": 1,
+      "rest": 15,
+      "bw": true,
+      "alts27": true,
+      "variants": [
+       {
+        "name": "Rueda abdominal",
+        "note": "Superserie: sin descansar, pasa a los gemelos. Pelvis metida, sin hundir la zona lumbar. 0 kg = peso corporal."
+       },
+       {
+        "name": "Plancha con toque de hombros",
+        "note": "Sin girar la cadera."
+       }
+      ]
+     },
+     {
+      "id": "tv_calf",
+      "block": "🔗 Superserie 2/2 · Gemelos",
+      "sets": 3,
+      "minReps": 12,
+      "maxReps": 15,
+      "increment": 2,
+      "rest": 60,
+      "bw": false,
+      "alts27": true,
+      "variants": [
+       {
+        "name": "Elevación de gemelos a una pierna",
+        "note": "De pie en un escalón, con una mancuerna. Pausa abajo y arriba. Después descansa y repite la superserie."
+       },
+       {
+        "name": "Elevación de gemelos de pie",
+        "note": "Pausa abajo y arriba."
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "label": "HOMBRO",
+    "rotation": true,
+    "title": "Día 4 · Hombro, pecho y brazo",
+    "subtitle": "Press de hombro, banca con mancuernas, laterales y brazos",
+    "exercises": [
+     {
+      "id": "tv_ohp",
+      "block": "🎯 Hombro pesado",
+      "sets": 4,
+      "minReps": 6,
+      "maxReps": 8,
+      "increment": 2,
+      "rest": 120,
+      "bw": false,
+      "alts27": true,
+      "variants": [
+       {
+        "name": "Press de hombro sentado con mancuernas",
+        "note": "Respaldo casi vertical, rango completo."
+       },
+       {
+        "name": "Press militar de pie con barra",
+        "note": "Glúteos y abdomen apretados."
+       },
+       {
+        "name": "Press Arnold",
+        "note": "Gira las muñecas al subir."
+       }
+      ]
+     },
+     {
+      "id": "tv_bench",
+      "block": "🔗 Superserie 1/2 · Pecho",
+      "sets": 3,
+      "minReps": 8,
+      "maxReps": 12,
+      "increment": 2,
+      "rest": 15,
+      "bw": false,
+      "alts27": true,
+      "variants": [
+       {
+        "name": "Press de banca con mancuernas",
+        "note": "Superserie: sin descansar, pasa a los pájaros. En plano, codos a 45º, bajada en 2 s."
+       },
+       {
+        "name": "Press de banca con barra",
+        "note": "Escápulas retraídas."
+       },
+       {
+        "name": "Flexiones",
+        "note": "Cuerpo en bloque. 0 kg = peso corporal."
+       }
+      ]
+     },
+     {
+      "id": "tv_rear",
+      "block": "🔗 Superserie 2/2 · Hombro posterior",
+      "sets": 3,
+      "minReps": 12,
+      "maxReps": 15,
+      "increment": 1,
+      "rest": 75,
+      "bw": false,
+      "alts27": true,
+      "variants": [
+       {
+        "name": "Pájaros con mancuernas",
+        "note": "Torso inclinado, codos suaves. Después descansa y repite la superserie."
+       },
+       {
+        "name": "Face pull",
+        "note": "Codos altos."
+       },
+       {
+        "name": "Apertura con banda",
+        "note": "Brazos rectos."
+       }
+      ]
+     },
+     {
+      "id": "tv_lat2",
+      "block": "🔗 Superserie 1/2 · Hombro lateral",
+      "sets": 3,
+      "minReps": 15,
+      "maxReps": 20,
+      "increment": 1,
+      "rest": 15,
+      "bw": false,
+      "alts27": true,
+      "variants": [
+       {
+        "name": "Elevaciones laterales con mancuernas",
+        "note": "Superserie: sin descansar, pasa a el curl martillo. Sin impulso, más ligero que el día 1."
+       },
+       {
+        "name": "Elevaciones laterales con banda",
+        "note": "Controla la bajada."
+       }
+      ]
+     },
+     {
+      "id": "tv_hammer",
+      "block": "🔗 Superserie 2/2 · Bíceps",
+      "sets": 3,
+      "minReps": 10,
+      "maxReps": 12,
+      "increment": 1,
+      "rest": 60,
+      "bw": false,
+      "alts27": true,
+      "variants": [
+       {
+        "name": "Curl martillo",
+        "note": "Agarre neutro, codos quietos. Después descansa y repite la superserie."
+       },
+       {
+        "name": "Curl martillo en polea con cuerda",
+        "note": "Codos fijos."
+       }
+      ]
+     },
+     {
+      "id": "tv_french",
+      "block": "🔱 Tríceps",
+      "sets": 3,
+      "minReps": 10,
+      "maxReps": 12,
+      "increment": 2,
+      "rest": 60,
+      "bw": false,
+      "alts27": true,
+      "variants": [
+       {
+        "name": "Press francés con barra Z",
+        "note": "Baja a la frente con los codos fijos."
+       },
+       {
+        "name": "Press francés con mancuernas",
+        "note": "Mancuernas junto a las orejas."
+       },
+       {
+        "name": "Extensión en polea con cuerda",
+        "note": "Abre abajo."
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "label": "POSTERIOR",
+    "rotation": true,
+    "title": "Día 5 · Cadena posterior y cardio",
+    "subtitle": "Peso muerto rumano, hip thrust, remo y swings",
+    "exercises": [
+     {
+      "id": "tv_rdl",
+      "block": "🏋️ Bisagra pesada",
+      "sets": 4,
+      "minReps": 6,
+      "maxReps": 8,
+      "increment": 2.5,
+      "rest": 120,
+      "bw": false,
+      "alts27": true,
+      "variants": [
+       {
+        "name": "Peso muerto rumano",
+        "note": "Con barra. Cadera atrás, espalda neutra, rodillas suaves."
+       },
+       {
+        "name": "Peso muerto rumano con mancuernas",
+        "note": "Mancuernas pegadas a las piernas."
+       },
+       {
+        "name": "Buenos días con barra",
+        "note": "Rodillas suaves."
+       }
+      ]
+     },
+     {
+      "id": "tv_hip",
+      "block": "🍑 Glúteo",
+      "sets": 3,
+      "minReps": 8,
+      "maxReps": 12,
+      "increment": 2.5,
+      "rest": 90,
+      "bw": false,
+      "alts27": true,
+      "variants": [
+       {
+        "name": "Hip thrust con barra",
+        "note": "Espalda en el banco, pausa de 1 s arriba, barbilla al pecho."
+       },
+       {
+        "name": "Puente de glúteo",
+        "note": "Aprieta 1 s arriba."
+       },
+       {
+        "name": "Hip thrust a una pierna",
+        "note": "Reps por pierna. 0 kg = peso corporal."
+       }
+      ]
+     },
+     {
+      "id": "tv_row1",
+      "block": "🔙 Espalda",
+      "sets": 3,
+      "minReps": 10,
+      "maxReps": 12,
+      "increment": 2,
+      "rest": 60,
+      "bw": false,
+      "alts27": true,
+      "variants": [
+       {
+        "name": "Remo con mancuerna a una mano",
+        "note": "Rodilla y mano en el banco, codo hacia la cadera."
+       },
+       {
+        "name": "Remo invertido en TRX",
+        "note": "Cuerpo recto. 0 kg = peso corporal."
+       },
+       {
+        "name": "Remo con barra",
+        "note": "Torso a 45º."
+       }
+      ]
+     },
+     {
+      "id": "tv_swing",
+      "block": "🔥 Cardio",
+      "sets": 10,
+      "minReps": 30,
+      "maxReps": 30,
+      "increment": 0,
+      "rest": 30,
+      "bw": false,
+      "alts27": true,
+      "variants": [
+       {
+        "name": "Kettlebell swings",
+        "note": "30 s de swings y 30 s de descanso: 10–12 rondas. Empuja con la cadera, brazos relajados."
+       },
+       {
+        "name": "Burpees",
+        "note": "30 s de trabajo y 30 s de descanso."
+       }
+      ],
+      "timed": true
+     }
+    ]
+   }
+  ]
+ },
+ {
   "lib": "pub_brazos1",
   "name": "BRAZOS",
   "icon": "💪",
