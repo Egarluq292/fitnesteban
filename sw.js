@@ -1,6 +1,6 @@
 /* FITNESTEBAN service worker: funciona sin conexión.
    Al cambiar cualquier archivo de la app, sube el número de CACHE para que el móvil descargue la versión nueva. */
-const CACHE = 'fitnesteban-5.33.3';
+const CACHE = 'fitnesteban-5.33.4';
 const ASSETS = [
   './',
   './index.html',
@@ -29,6 +29,7 @@ const ASSETS = [
   './blk-retos.webp',
   './blk-taller.webp',
   './blk-pecho.webp',
+  './blk-torsov.webp',
   './news-grupos.webp',
   './news-polvoron.webp',
   './man3d.js',

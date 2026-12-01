@@ -4,7 +4,7 @@
    Datos: localStorage (solo en este móvil). Sin fotos guardadas.
    ========================================================================= */
 
-const APP_VERSION = '5.33.3';
+const APP_VERSION = '5.33.4';
 const STORE_KEY = 'fitnesteban_v4';
 const OLD_KEY = 'fitnesteban_v3';
 const DEFAULT_MODEL = 'gemini-3.8-flash';
@@ -1162,6 +1162,7 @@ const BLOCK_LOOKS = [
   { re: /tren inferior/i, img: 'inferior', c: '#ef4444', tag: 'Pierna', f: 'blur(1px) brightness(1.9) saturate(1.1)' },
   { re: /piern|cuádr|🦵/i, img: 'pierna', c: '#f43f5e', tag: 'Pierna' },
   { re: /^pecho|🛡️/i, img: 'pecho', c: '#22d3ee', tag: 'Pecho' },
+  { re: /torso en v|🔻/i, img: 'torsov', c: '#e2e8f0', tag: 'Fuerza · 5 días' },
   { re: /ppt|push|pull|torso/i, img: 'ppt', c: '#60a5fa', tag: 'Fuerza' },
   { re: /full|cuerpo/i, img: 'full', c: '#22d3ee', tag: 'Fuerza' },
   { re: /h[ií]brido/i, img: 'hibrido', c: '#f97316', tag: 'Fuerza · 5 días' },
@@ -1178,7 +1179,7 @@ function blockHeroHTML() {
       <span class="bh-body">
         <span class="bh-tag">Empieza aquí</span>
         <span class="bh-name">Elige tu primer bloque</span>
-        <span class="bh-sub">Full Body, PPT, Híbrido 5, Glúteo, Tren inferior, Calistenia en casa… listos para usar, con «Cómo usarlo».</span>
+        <span class="bh-sub">Full Body, PPT, Híbrido 5, Torso en V, Glúteo, Tren inferior, Calistenia en casa… listos para usar, con «Cómo usarlo».</span>
         <span class="bh-cta">📚 Abrir la biblioteca ›</span>
       </span></button>`;
   }
@@ -8809,6 +8810,7 @@ function recipeView(ml, o) {
 /* Tercer campo opcional: 'admin' = solo lo ve el administrador; 'quiet' = arreglo sin aviso para nadie (tampoco el administrador).
    El resto de usuarios no reciben aviso por esas versiones; en el historial les sale «Mejoras en la aplicación». */
 const CHANGELOG = [
+  ['5.33.4', ['🔻 Nuevo bloque TORSO EN V en la biblioteca: 5 días de 35–45 minutos para ensanchar hombros y espalda y marcar el pecho alto, con superseries para que quepa todo y la pierna fuerte. Lo tienes en Entreno → Bloques, con su «Cómo usarlo» en el ⋯.']],
   ['5.33.3', ['🤖 IA: si Google no contesta, se pasa antes a otro modelo y la espera tiene un tope, para que no se quede «pensando» sin fin.'], 'quiet'],
   ['5.33.2', ['🤖 IA: cuando Google está saturado o tu clave se queda sin cupo, se prueba enseguida otro modelo (incluido uno ligero con cupo aparte) y, si aun así falla, se explica el motivo real.'], 'quiet'],
   ['5.33.1', ['📋 Dieta: «¿Qué como?» sale desde la primera comida del día, «Planificar hoy» si aún no has registrado nada, y el de mañana lleva el nombre del día («Planificar el sábado») para que no se confunda con «esta mañana».'], 'quiet'],
@@ -9208,7 +9210,7 @@ const GUIDE = [
     '🎴 La <b>tarjeta del bloque activo</b> te dice qué día te toca, cuántas sesiones llevas (y en qué semana del bloque vas) y cuántas has hecho en los últimos 7 días (no de lunes a domingo). El objetivo son las veces por semana que indica el bloque (Brazos 1, PPT 3, Glúteo 2…) o, en los tuyos, sus días; puedes cambiarlo en su ⋯ → «Nombre y veces por semana». Cada tipo de bloque tiene su foto y su color.',
     'Cada bloque lleva su propia rotación: {{ROTACION}}',
     'Para montar el tuyo: «＋ Crear bloque» (en Tus bloques) → nombre y cuántos días tiene → se abre en el Día 1. Pulsa «＋ Añadir ejercicio», cambia de día con las pestañas y repite; «＋ Día» añade otro día. También desde Ajustes → Bloques («＋ Día» y «＋ Ejercicios»). Para eliminar un bloque tuyo: ⋯ de su tarjeta → «🗑 Eliminar este bloque», o la 🗑 en Ajustes → Bloques.',
-    'Los bloques preparados (Full Body, PPT, Híbrido 5, Brazos, Tren inferior, Glúteo, Calistenia en casa, Kettlebell…) traen su descripción y «Cómo usarlo»: la ves en el ⋯ de su tarjeta. Los que acaban de salir llevan la etiqueta <b>NUEVO</b> hasta que los abres.',
+    'Los bloques preparados (Full Body, PPT, Híbrido 5, Torso en V, Brazos, Tren inferior, Glúteo, Calistenia en casa, Kettlebell…) traen su descripción y «Cómo usarlo»: la ves en el ⋯ de su tarjeta. Los que acaban de salir llevan la etiqueta <b>NUEVO</b> hasta que los abres.',
     '🧍 El botón <b>3D</b> junto a un ejercicio (en tu entreno y en «Hoy has hecho») abre una animación del movimiento con sus 3 claves de técnica; la cámara gira sola para que lo veas desde varios ángulos. Si un ejercicio aún no tiene animación, usa el ▶ de YouTube.',
     '🧍 <b>VER ANIMACIONES 3D ›</b>, en Entreno: todas las animaciones juntas, por grupos musculares (toca el dibujo del músculo) y con buscador. Toca una para verla con sus 3 claves.',
     '💪 En «＋ Añadir ejercicio» eliges el grupo tocando su dibujo; en la lista, «🧍 3D» te enseña el ejercicio antes de añadirlo. El gesto «atrás» del móvil te devuelve a los grupos.',
