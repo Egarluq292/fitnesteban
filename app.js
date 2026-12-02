@@ -4,7 +4,7 @@
    Datos: localStorage (solo en este móvil). Sin fotos guardadas.
    ========================================================================= */
 
-const APP_VERSION = '5.34.0';
+const APP_VERSION = '5.34.1';
 const STORE_KEY = 'fitnesteban_v4';
 const OLD_KEY = 'fitnesteban_v3';
 const DEFAULT_MODEL = 'gemini-3.8-flash';
@@ -5883,11 +5883,19 @@ setTimeout(aiPendTry, 4000);
 
 function mealRecord(m, id) {
   const rec = { id, type: m.type || ui.mealType, desc: m.desc || '', kcal: r2(m.kcal || 0), prot: r2(m.prot || 0), carbs: r2(m.carbs || 0), fat: r2(m.fat || 0) };
-  if (m.items?.length) rec.items = m.items.map(it => ({ name: it.name, sizes: { ...it.sizes }, sel: it.sel, grams: r2(it.grams || 0), fromDesc: !!it.fromDesc, per100: { ...it.per100 } }));
+  if (m.items?.length) rec.items = m.items.map(it => ({ name: it.name, ...itemSizes(it), grams: r2(it.grams || 0), fromDesc: !!it.fromDesc, per100: { ...it.per100 } }));
   return rec;
 }
+/* Raciones P · M · G de un alimento: las comidas que vienen del plan (✓) se guardaban sin ellas y salían «NaN g». Se rehacen a partir de los gramos */
+function itemSizes(it) {
+  const g = Math.round(num(it.grams)) || Math.round(num(it.sizes?.m)) || 100, z = it.sizes || {};
+  const ok = k => num(z[k]) > 0;
+  const sizes = ok('s') && ok('m') && ok('l') ? { s: num(z.s), m: num(z.m), l: num(z.l) } : { s: Math.max(1, Math.round(g * 0.65)), m: g, l: Math.round(g * 1.4) };
+  const sel = ['s', 'm', 'l'].find(k => k === it.sel && Math.abs(sizes[k] - g) < 1) || (it.sel === 'x' ? 'x' : ['s', 'm', 'l'].find(k => Math.abs(sizes[k] - g) < 1) || 'x');
+  return { sizes, sel };
+}
 function loadMealIntoPanel(m, extra = {}) {
-  ui.aiResult = { desc: m.desc, kcal: m.kcal, prot: m.prot, carbs: m.carbs, fat: m.fat, items: m.items ? clone(m.items).map(it => ({ ...it, fromDesc: false })) : [], ...extra };
+  ui.aiResult = { desc: m.desc, kcal: m.kcal, prot: m.prot, carbs: m.carbs, fat: m.fat, items: m.items ? clone(m.items).map(it => ({ ...it, ...itemSizes(it), grams: num(it.grams) > 0 ? num(it.grams) : itemSizes(it).sizes.m, fromDesc: false })) : [], ...extra };
   ui.mealType = m.type || ui.mealType;
   render();
   setTimeout(() => $('#mealCard')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 30);
@@ -7044,6 +7052,7 @@ function schedBeep() { unschedBeep(); if (timer.endAt) timer.sched = beepAt((tim
 async function wakeOn() { try { if ('wakeLock' in navigator && !timer.wake) timer.wake = await navigator.wakeLock.request('screen'); timer.wake?.addEventListener?.('release', () => { timer.wake = null; }); } catch { /* sin wake lock */ } }
 function wakeOff() { try { timer.wake?.release(); } catch { /* nada */ } timer.wake = null; }
 function startTimer(sec) {
+  nextSetHide();
   unlockAudio();
   timer.total = sec; timer.endAt = Date.now() + sec * 1000; schedBeep();
   clearInterval(timer.int); timer.int = setInterval(tickTimer, 250);
@@ -7066,6 +7075,7 @@ function tickTimer() {
     try { navigator.vibrate?.([250, 120, 250, 120, 400]); } catch { /* nada */ }
     if (!timer.sched.length) beep(); // si ya estaban programados, suenan solos (no se repiten)
     timer.sched = []; wakeOff();
+    nextSetShow(); // ▶ botón grande «Siguiente» (no toca el aviso ni el pitido)
     setTimeout(() => { if (!timer.endAt) { $('#timerDisplay').textContent = 'Descanso'; $('#timerPill').classList.remove('timer-ready'); document.body.classList.remove('timer-on'); } }, 5000);
     return;
   }
@@ -8844,6 +8854,7 @@ function recipeView(ml, o) {
 /* Tercer campo opcional: 'admin' = solo lo ve el administrador; 'quiet' = arreglo sin aviso para nadie (tampoco el administrador).
    El resto de usuarios no reciben aviso por esas versiones; en el historial les sale «Mejoras en la aplicación». */
 const CHANGELOG = [
+  ['5.34.1', ['🍽️ Las comidas registradas desde tu plan (✓) ya se pueden ajustar con las raciones P · M · G al editarlas (antes salían vacías).', '🔗 Superseries: la barra ámbar del entreno te lleva al otro ejercicio de la superserie, alternando entre los dos hasta terminar sus series.', '▶ Al acabar el descanso sale abajo un botón grande «Siguiente» con el ejercicio y la serie que te tocan: un toque y te lleva directo.']],
   ['5.34.0', ['📄 El informe de progreso ya incluye tu cardio: bici, natación, carrera, caminatas… Tiene una página propia con tiempo, kilómetros, minutos por semana, cada actividad y tus mejores marcas, y además cuenta en los días entrenados y en el resumen.']],
   ['5.33.4', ['🔻 Nuevo bloque TORSO EN V en la biblioteca: 5 días de 35–45 minutos para ensanchar hombros y espalda y marcar el pecho alto, con superseries para que quepa todo y la pierna fuerte. Lo tienes en Entreno → Bloques, con su «Cómo usarlo» en el ⋯.']],
   ['5.33.3', ['🤖 IA: si Google no contesta, se pasa antes a otro modelo y la espera tiene un tope, para que no se quede «pensando» sin fin.'], 'quiet'],
@@ -10121,11 +10132,26 @@ function activeWip() {
   }
   return best;
 }
+/* 🔗 Los dos ejercicios de una superserie (por su etiqueta «Superserie 1/2» · «Superserie 2/2»), o null */
+function ssPair(exs, i) {
+  const tag = e => /superserie\s*([12])\s*\/\s*2/i.exec(e?.block || '')?.[1];
+  const t = tag(exs[i]); if (!t) return null;
+  const j = t === '1' ? i + 1 : i - 1;
+  return tag(exs[j]) === (t === '1' ? '2' : '1') ? (t === '1' ? [exs[i], exs[j]] : [exs[j], exs[i]]) : null;
+}
 /* Serie en curso: la primera sin ✓ del último ejercicio tocado (o de los siguientes) */
 function wipTarget(w) {
   const day = allDays().find(x => x.id === w.dayId); if (!day || !day.exercises.length) return null;
   const exs = day.exercises, d = w.d;
   const start = Math.max(0, exs.findIndex(e => e.id === d.lastEx));
+  // 🔗 superserie (bloques con «Superserie 1/2» y «2/2»): se alterna entre los dos ejercicios, empezando por el que lleve menos series hechas
+  const pair = ssPair(exs, start);
+  if (pair) {
+    const st = pair.map(e => { const { key, variant } = variantOf(e), n = setCount(e, key, d), done = d.done?.[key] || [];
+      const left = []; for (let i = 0; i < n; i++) if (!done[i]) left.push(i); return { e, key, name: variant.name, left, hechas: n - left.length }; });
+    const [A, B] = st, pick = A.left.length && (A.hechas <= B.hechas || !B.left.length) ? A : B.left.length ? B : null;
+    if (pick) return { exId: pick.e.id, key: pick.key, i: pick.left[0], name: pick.name };
+  }
   for (let k = 0; k < exs.length; k++) {
     const e = exs[(start + k) % exs.length];
     const { key, variant } = variantOf(e);
@@ -10147,6 +10173,19 @@ function updateWipBar() {
       <span class="tri shrink-0"></span></button>`;
   bar.classList.remove('hidden');
 }
+/* ▶ Al acabar el descanso, un botón grande abajo lleva a la serie que toca (en superseries, al otro ejercicio). Se quita solo a los 20 s */
+function nextSetShow() {
+  const w = activeWip(), t = w && wipTarget(w); if (!t) return;
+  let el = $('#nextSetBtn');
+  if (!el) {
+    el = document.createElement('button'); el.id = 'nextSetBtn'; el.type = 'button'; el.className = 'next-set-btn'; document.body.appendChild(el);
+    el.addEventListener('click', () => { nextSetHide(); goToWip(); });
+  }
+  el.innerHTML = t.save ? '💾 <span>Todo hecho:</span> <b>guardar el entreno</b>' : `▶ <span>Siguiente:</span> <b>${esc(t.name)} · S${t.i + 1}</b>`;
+  requestAnimationFrame(() => el.classList.add('on'));
+  clearTimeout(nextSetShow.t); nextSetShow.t = setTimeout(nextSetHide, 20000);
+}
+function nextSetHide() { clearTimeout(nextSetShow.t); $('#nextSetBtn')?.classList.remove('on'); }
 function goToWip() {
   const w = activeWip(); if (!w) return;
   const pr = programOfDay(w.dayId); if (pr) state.plan.active = pr.id;
