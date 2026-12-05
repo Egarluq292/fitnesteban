@@ -4,7 +4,7 @@
    Datos: localStorage (solo en este móvil). Sin fotos guardadas.
    ========================================================================= */
 
-const APP_VERSION = '5.34.1';
+const APP_VERSION = '5.34.2';
 const STORE_KEY = 'fitnesteban_v4';
 const OLD_KEY = 'fitnesteban_v3';
 const DEFAULT_MODEL = 'gemini-3.8-flash';
@@ -5226,6 +5226,30 @@ function ingFromAI(it) {
     sel: fromDesc ? 'x' : 'm', grams: fromDesc ? num(it.grams) : m,
     per100: fixPer100({ kcal: per.kcal, prot: per.protein, carbs: per.carbs, fat: per.fat }, it?.name || '') };
 }
+/* 🔍 Comidas guardadas sin alimentos (solo totales, o con la «Base»): la IA las separa en ingredientes a partir de la descripción,
+   cuadrando con los totales que ya tenían, y se pueden ajustar ración a ración como cualquier otra */
+const SPLIT_BASE = 'Base (lo que ya tenía)';
+const splitCan = ai => !!(ai && ai.desc && state.settings.apiKey && (ai.kcal || ai.prot) && (!ai.items?.length || ai.items.some(it => it.name === SPLIT_BASE)));
+async function mealSplit() {
+  const a = ui.aiResult; if (!splitCan(a) || ui.splitBusy) return;
+  if (!navigator.onLine) return toast('Sin conexión: prueba cuando tengas internet', 'warn');
+  const base = a.items?.find(it => it.name === SPLIT_BASE), tot = base ? itemMacros(base) : { kcal: a.kcal, prot: a.prot, carbs: a.carbs, fat: a.fat };
+  ui.splitBusy = true; render();
+  try {
+    const raw = await callGemini([{ text: `Separa esta comida en sus ingredientes, con gramos realistas (en crudo si se cocina) y valores por 100 g de tablas españolas.
+Comida: «${a.desc}».
+Sus totales eran unas ${Math.round(tot.kcal)} kcal, ${Math.round(tot.prot)} g de proteína, ${Math.round(tot.carbs)} g de hidratos y ${Math.round(tot.fat)} g de grasa: los ingredientes deben sumar algo muy parecido.
+Si lleva aceite, sal o salsas que se nombran, inclúyelos. No inventes ingredientes que no se deduzcan de la descripción.
+Responde SOLO con JSON: {"items":[{"nombre":"Claras de huevo","g":250,"uds":"","por100":{"kcal":52,"prot":11,"carbs":0.7,"fat":0.2}}]}` }], { temperature: 0.2, timeout: 45000 });
+    const items = mpItems(parseJSONLoose(raw).items);
+    if (!items.length) throw new Error('No he sabido separarla. Puedes añadir los ingredientes a mano.');
+    const nuevos = items.map(it => { const g = it.grams; return { name: it.uds ? `${it.name} (${it.uds})` : it.name, fromDesc: false, sizes: { s: Math.max(1, Math.round(g * 0.65)), m: g, l: Math.round(g * 1.4) }, sel: 'm', grams: g, per100: { ...it.per100 } }; });
+    a.items = [...nuevos, ...(a.items || []).filter(it => it.name !== SPLIT_BASE)];
+    recalcFromItems(a);
+    toast(`Separada en ${nuevos.length} ingrediente${nuevos.length === 1 ? '' : 's'} ✓`);
+  } catch (e) { toast(String(e?.message || 'No ha respondido. Prueba otra vez.'), 'warn'); }
+  ui.splitBusy = false; render();
+}
 function pushIng(item) {
   const a = ui.aiResult; if (!a) return;
   if (!a.items) a.items = [];
@@ -5482,7 +5506,8 @@ function renderMealResult(ai) {
   const mismatch = ai.kcal > 0 && Math.abs(calc - ai.kcal) / ai.kcal > 0.15;
   return `<div class="border-t border-line pt-3 space-y-3">
     ${ai.note ? `<div class="text-xs text-mute bg-ink rounded-xl p-2.5 border border-line">${ai.noteIcon || '🤖'} ${esc(ai.note)}</div>` : ''}
-    ${!ai.items?.length && (ui.editing || ai.repeated) ? '<p class="text-[11px] text-mute">Esta comida se registró sin desglose por alimentos: puedes editar los totales.</p>' : ''}
+    ${splitCan(ai) ? `<div class="flex items-center justify-between gap-2 rounded-xl border border-brand/40 bg-brand/10 p-2.5"><p class="text-[11.5px] text-mute leading-snug">Esta comida se guardó sin sus alimentos${ai.items?.length ? ' (va como «Base»)' : ''}. Sepáralos para ajustar cada uno.</p><button class="btn-ghost !py-2 !px-3 shrink-0 text-[13px]" data-act="mealSplit" type="button" ${ui.splitBusy ? 'disabled' : ''}>${ui.splitBusy ? '<span class="spinner"></span>' : '🔍 Ver ingredientes'}</button></div>`
+      : !ai.items?.length && (ui.editing || ai.repeated) ? '<p class="text-[11px] text-mute">Esta comida se registró sin desglose por alimentos: puedes editar los totales.</p>' : ''}
     ${renderPortions(ai)}
     <label class="lbl">Descripción<input class="field mt-1" data-ai="desc" value="${esc(ai.desc)}" /></label>
     <div class="grid grid-cols-4 gap-2">
@@ -8854,6 +8879,7 @@ function recipeView(ml, o) {
 /* Tercer campo opcional: 'admin' = solo lo ve el administrador; 'quiet' = arreglo sin aviso para nadie (tampoco el administrador).
    El resto de usuarios no reciben aviso por esas versiones; en el historial les sale «Mejoras en la aplicación». */
 const CHANGELOG = [
+  ['5.34.2', ['🔍 Las comidas guardadas sin sus alimentos (por ejemplo, al repetir una de otro día) tienen ahora el botón «Ver ingredientes»: las separa en cada alimento para ajustar las raciones, en lugar de ir como «Base».'], 'quiet'],
   ['5.34.1', ['🍽️ Las comidas registradas desde tu plan (✓) ya se pueden ajustar con las raciones P · M · G al editarlas (antes salían vacías).', '🔗 Superseries: la barra ámbar del entreno te lleva al otro ejercicio de la superserie, alternando entre los dos hasta terminar sus series.', '▶ Al acabar el descanso sale abajo un botón grande «Siguiente» con el ejercicio y la serie que te tocan: un toque y te lleva directo.']],
   ['5.34.0', ['📄 El informe de progreso ya incluye tu cardio: bici, natación, carrera, caminatas… Tiene una página propia con tiempo, kilómetros, minutos por semana, cada actividad y tus mejores marcas, y además cuenta en los días entrenados y en el resumen.']],
   ['5.33.4', ['🔻 Nuevo bloque TORSO EN V en la biblioteca: 5 días de 35–45 minutos para ensanchar hombros y espalda y marcar el pecho alto, con superseries para que quepa todo y la pierna fuerte. Lo tienes en Entreno → Bloques, con su «Cómo usarlo» en el ⋯.']],
@@ -10644,6 +10670,7 @@ const actions = {
   planOpen: b => mpModal(b.dataset.d || mpTomorrow()),
   bdayOff: () => { lsSet('fitnesteban_bdayoff', todayISO()); render(); },
   planOk: b => mpTake(b.dataset.id, 'ok'), planEd: b => mpTake(b.dataset.id, 'ed'), planDel: b => mpTake(b.dataset.id, 'del'),
+  mealSplit: () => mealSplit(),
   repeatYday: b => {
     const tp = b.dataset.type, src = mealsOf(addDays(ui.dietDate, -1)).filter(m => (m.type || 'Otro') === tp);
     src.forEach(m => { const c = clone(m); delete c.id; addMeal(ui.dietDate, c); });
